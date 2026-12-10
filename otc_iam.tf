@@ -7,6 +7,16 @@ resource "opentelekomcloud_identity_user_v3" "user" {
   pwd_reset   = null
   lifecycle {
     ignore_changes = [pwd_reset]
+
+    precondition {
+      condition     = length(var.roles) + length(var.role_ids) > 0
+      error_message = "At least one role must be given in roles or role_ids."
+    }
+
+    precondition {
+      condition     = length(setintersection(var.role_ids, [for role in data.opentelekomcloud_identity_role_v3.roles : role.id])) == 0
+      error_message = "A role is given both by name in roles and by id in role_ids."
+    }
   }
 }
 
@@ -31,7 +41,9 @@ resource "opentelekomcloud_identity_group_v3" "group" {
 }
 
 locals {
-  group_id = var.create_group ? opentelekomcloud_identity_group_v3.group[0].id : data.opentelekomcloud_identity_group_v3.group[0].id
+  default_description = "Created by terraform for user/group ${var.name}."
+  description         = var.description == null ? local.default_description : var.description
+  group_id            = var.create_group ? opentelekomcloud_identity_group_v3.group[0].id : data.opentelekomcloud_identity_group_v3.group[0].id
 }
 
 resource "opentelekomcloud_identity_role_assignment_v3" "role_to_group" {
@@ -41,7 +53,17 @@ resource "opentelekomcloud_identity_role_assignment_v3" "role_to_group" {
   role_id      = each.value.id
   project_id   = var.all_projects ? null : data.opentelekomcloud_identity_project_v3.current.id
   domain_id    = var.all_projects ? data.opentelekomcloud_identity_project_v3.current.domain_id : null
-  all_projects = var.all_projects
+  all_projects = var.all_projects ? true : null
+}
+
+resource "opentelekomcloud_identity_role_assignment_v3" "role_id_to_group" {
+  for_each = var.role_ids
+
+  group_id     = local.group_id
+  role_id      = each.value
+  project_id   = var.all_projects ? null : data.opentelekomcloud_identity_project_v3.current.id
+  domain_id    = var.all_projects ? data.opentelekomcloud_identity_project_v3.current.domain_id : null
+  all_projects = var.all_projects ? true : null
 }
 
 # Add the user to the new or existing group
