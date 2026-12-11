@@ -5,18 +5,20 @@ variable "name" {
 
 variable "description" {
   type        = string
-  description = "Description of the created resources. Default: \"Created by terraform for user/group <var.name> with roles: <var.roles>.\""
+  description = "Description of the created resources. Default: \"Created by terraform for user/group <var.name>.\""
   default     = null
-}
-
-locals {
-  default_description = "Created by terraform for user/group ${var.name} with roles: [${join(", ", var.roles)}]."
-  description         = var.description == null ? local.default_description : var.description
 }
 
 variable "roles" {
   type        = set(string)
-  description = "Roles assigned to the user/group. Roles must exist and be within the same project scope as the provider."
+  default     = []
+  description = "Roles looked up by name and assigned to the user/group. Roles must exist and be within the same project scope as the provider."
+}
+
+variable "custom_roles" {
+  type        = set(string)
+  default     = []
+  description = "Custom roles looked up by display name and assigned to the user/group. Roles must exist and be within the same project scope as the provider."
 }
 
 variable "create_group" {
@@ -28,5 +30,5 @@ variable "create_group" {
 variable "all_projects" {
   type        = bool
   description = "Whether to assign role for all existing and future projects within the OTC domain."
-  default     = false
+  default     = null
 }
