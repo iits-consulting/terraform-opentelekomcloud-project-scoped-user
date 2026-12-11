@@ -15,6 +15,11 @@ data "opentelekomcloud_identity_role_v3" "roles" {
   name     = each.key
 }
 
+data "opentelekomcloud_identity_role_custom_v3" "custom_roles" {
+  for_each     = var.custom_roles
+  display_name = each.key
+}
+
 # Fetch this information only, when the group is already existing...
 data "opentelekomcloud_identity_group_v3" "group" {
   count = var.create_group ? 0 : 1
@@ -34,26 +39,22 @@ locals {
   default_description = "Created by terraform for user/group ${var.name}."
   description         = var.description == null ? local.default_description : var.description
   group_id            = var.create_group ? opentelekomcloud_identity_group_v3.group[0].id : data.opentelekomcloud_identity_group_v3.group[0].id
+
+  is_all_projects = var.all_projects == null ? false : var.all_projects
+  roles = merge(
+    { for name, role in data.opentelekomcloud_identity_role_v3.roles : name => role.id },
+    { for display_name, role in data.opentelekomcloud_identity_role_custom_v3.custom_roles : "custom:${display_name}" => role.id },
+  )
 }
 
 resource "opentelekomcloud_identity_role_assignment_v3" "role_to_group" {
-  for_each = data.opentelekomcloud_identity_role_v3.roles
-
-  group_id     = local.group_id
-  role_id      = each.value.id
-  project_id   = var.all_projects ? null : data.opentelekomcloud_identity_project_v3.current.id
-  domain_id    = var.all_projects ? data.opentelekomcloud_identity_project_v3.current.domain_id : null
-  all_projects = var.all_projects ? true : null
-}
-
-resource "opentelekomcloud_identity_role_assignment_v3" "role_id_to_group" {
-  for_each = var.role_ids
+  for_each = local.roles
 
   group_id     = local.group_id
   role_id      = each.value
-  project_id   = var.all_projects ? null : data.opentelekomcloud_identity_project_v3.current.id
-  domain_id    = var.all_projects ? data.opentelekomcloud_identity_project_v3.current.domain_id : null
-  all_projects = var.all_projects ? true : null
+  project_id   = local.is_all_projects ? null : data.opentelekomcloud_identity_project_v3.current.id
+  domain_id    = local.is_all_projects ? data.opentelekomcloud_identity_project_v3.current.domain_id : null
+  all_projects = var.all_projects
 }
 
 # Add the user to the new or existing group

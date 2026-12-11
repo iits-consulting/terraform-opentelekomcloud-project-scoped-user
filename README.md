@@ -8,7 +8,7 @@ Creates a programmatic IAM user in OTC scoped to the current project, along with
 
 1. **IAM user** — a new OTC IAM user is created with the given name.
 2. **IAM group** — a new IAM group is created (or an existing one is reused if `create_group = false`) with the same name.
-3. **Role assignments** — each role in `var.roles` is looked up by name, combined with the role IDs given directly in `var.role_ids`, and assigned to the group at the project level (or across all projects of the domain if `all_projects = true`).
+3. **Role assignments** — each role in `var.roles` is looked up by name, each custom role in `var.custom_roles` is looked up by its display name, and all of them are assigned to the group at the project level (or across all projects of the domain if `all_projects = true`).
 4. **Group membership** — the user is added to the group, inheriting its role assignments.
 5. **AK/SK credentials** — an Access Key / Secret Key pair is generated for the user and exposed as sensitive outputs, ready to be written to Vault or another secret store.
 
@@ -18,7 +18,7 @@ Creates a programmatic IAM user in OTC scoped to the current project, along with
 module "my_service_user" {
   source = "iits-consulting/project-scoped-user/opentelekomcloud"
   name   = "${var.context}-${var.stage}-my-service"
-  roles  = ["my_custom_role"]
+  roles  = ["dns_adm"]
 }
 
 resource "vault_generic_secret" "my_service_credentials" {
@@ -44,18 +44,20 @@ module "dns_user" {
 }
 ```
 
-### Assigning roles by ID
+### Assigning custom roles
 
-Roles can also be passed by ID with `role_ids`, which skips the lookup by name (useful for custom roles whose names are ambiguous, or when the ID is already known). `roles` and `role_ids` can be combined; both default to an empty set:
+Custom roles (e.g. created with `opentelekomcloud_identity_role_v3`) are passed with `custom_roles`. `roles` and `custom_roles` can be combined; both default to an empty set:
 
 ```hcl
 module "my_service_user" {
-  source   = "iits-consulting/project-scoped-user/opentelekomcloud"
-  name     = "${var.context}-${var.stage}-my-service"
-  roles    = ["dns_adm"]
-  role_ids = [opentelekomcloud_identity_role_v3.my_custom_role.id]
+  source       = "iits-consulting/project-scoped-user/opentelekomcloud"
+  name         = "${var.context}-${var.stage}-my-service"
+  roles        = ["dns_adm"]
+  custom_roles = [opentelekomcloud_identity_role_v3.my_custom_role.display_name]
 }
 ```
+
+> **Note:** `custom_roles` expects the **display names** of the custom roles, not their IDs or internal names. The display names have to be unique within the OTC domain, otherwise the lookup fails.
 
 See the [OTC Documentation](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/data-sources/identity_role_v3) for built-in roles.
 
@@ -64,7 +66,7 @@ See the [OTC Documentation](https://registry.terraform.io/providers/opentelekomc
 
 | Name | Version |
 |------|---------|
-| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.9.0 |
+| <a name="requirement_terraform"></a> [terraform](#requirement\_terraform) | >= 1.5.7 |
 | <a name="requirement_opentelekomcloud"></a> [opentelekomcloud](#requirement\_opentelekomcloud) | ~> 1.36 |
 
 ## Providers
@@ -84,11 +86,11 @@ No modules.
 | [opentelekomcloud_identity_credential_v3.user_aksk](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/resources/identity_credential_v3) | resource |
 | [opentelekomcloud_identity_group_membership_v3.user_to_group](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/resources/identity_group_membership_v3) | resource |
 | [opentelekomcloud_identity_group_v3.group](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/resources/identity_group_v3) | resource |
-| [opentelekomcloud_identity_role_assignment_v3.role_id_to_group](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/resources/identity_role_assignment_v3) | resource |
 | [opentelekomcloud_identity_role_assignment_v3.role_to_group](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/resources/identity_role_assignment_v3) | resource |
 | [opentelekomcloud_identity_user_v3.user](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/resources/identity_user_v3) | resource |
 | [opentelekomcloud_identity_group_v3.group](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/data-sources/identity_group_v3) | data source |
 | [opentelekomcloud_identity_project_v3.current](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/data-sources/identity_project_v3) | data source |
+| [opentelekomcloud_identity_role_custom_v3.custom_roles](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/data-sources/identity_role_custom_v3) | data source |
 | [opentelekomcloud_identity_role_v3.roles](https://registry.terraform.io/providers/opentelekomcloud/opentelekomcloud/latest/docs/data-sources/identity_role_v3) | data source |
 
 ## Inputs
@@ -96,10 +98,10 @@ No modules.
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | <a name="input_name"></a> [name](#input\_name) | Name for the OTC resources being created. | `string` | n/a | yes |
-| <a name="input_all_projects"></a> [all\_projects](#input\_all\_projects) | Whether to assign role for all existing and future projects within the OTC domain. | `bool` | `false` | no |
+| <a name="input_all_projects"></a> [all\_projects](#input\_all\_projects) | Whether to assign role for all existing and future projects within the OTC domain. | `bool` | `null` | no |
 | <a name="input_create_group"></a> [create\_group](#input\_create\_group) | Can be used to disable creation of a group and assign the user and the roles to an existing one. | `bool` | `true` | no |
+| <a name="input_custom_roles"></a> [custom\_roles](#input\_custom\_roles) | Custom roles assigned by display name to the user/group. Roles must exist and be within the same project scope as the provider. | `set(string)` | `[]` | no |
 | <a name="input_description"></a> [description](#input\_description) | Description of the created resources. Default: "Created by terraform for user/group <var.name>." | `string` | `null` | no |
-| <a name="input_role_ids"></a> [role\_ids](#input\_role\_ids) | Roles assigned by id to the user/group. Roles must exist and be within the same project scope as the provider. | `set(string)` | `[]` | no |
 | <a name="input_roles"></a> [roles](#input\_roles) | Roles assigned by name to the user/group. Roles must exist and be within the same project scope as the provider. | `set(string)` | `[]` | no |
 
 ## Outputs
