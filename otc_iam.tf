@@ -7,16 +7,6 @@ resource "opentelekomcloud_identity_user_v3" "user" {
   pwd_reset   = null
   lifecycle {
     ignore_changes = [pwd_reset]
-
-    precondition {
-      condition     = length(var.roles) + length(var.role_ids) > 0
-      error_message = "At least one role must be given in roles or role_ids."
-    }
-
-    precondition {
-      condition     = length(setintersection(var.role_ids, [for role in data.opentelekomcloud_identity_role_v3.roles : role.id])) == 0
-      error_message = "A role is given both by name in roles and by id in role_ids."
-    }
   }
 }
 
