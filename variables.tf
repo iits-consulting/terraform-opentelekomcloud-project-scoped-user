@@ -12,13 +12,13 @@ variable "description" {
 variable "roles" {
   type        = set(string)
   default     = []
-  description = "Roles assigned by name to the user/group. Roles must exist and be within the same project scope as the provider."
+  description = "Roles looked up by name and assigned to the user/group. Roles must exist and be within the same project scope as the provider."
 }
 
 variable "custom_roles" {
   type        = set(string)
   default     = []
-  description = "Custom roles assigned by display name to the user/group. Roles must exist and be within the same project scope as the provider."
+  description = "Custom roles looked up by display name and assigned to the user/group. Roles must exist and be within the same project scope as the provider."
 }
 
 variable "create_group" {
