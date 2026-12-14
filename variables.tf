@@ -29,6 +29,7 @@ variable "create_group" {
 
 variable "all_projects" {
   type        = bool
-  description = "Whether to assign role for all existing and future projects within the OTC domain."
-  default     = null
+  description = "Whether to assign the roles for all existing and future projects within the OTC domain instead of only the current project."
+  default     = false
+  nullable    = false
 }

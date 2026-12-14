@@ -40,7 +40,6 @@ locals {
   description         = var.description == null ? local.default_description : var.description
   group_id            = var.create_group ? opentelekomcloud_identity_group_v3.group[0].id : data.opentelekomcloud_identity_group_v3.group[0].id
 
-  is_all_projects = var.all_projects == null ? false : var.all_projects
   roles = merge(
     { for name, role in data.opentelekomcloud_identity_role_v3.roles : name => role.id },
     { for display_name, role in data.opentelekomcloud_identity_role_custom_v3.custom_roles : "custom:${display_name}" => role.id },
@@ -50,11 +49,13 @@ locals {
 resource "opentelekomcloud_identity_role_assignment_v3" "role_to_group" {
   for_each = local.roles
 
-  group_id     = local.group_id
-  role_id      = each.value
-  project_id   = local.is_all_projects ? null : data.opentelekomcloud_identity_project_v3.current.id
-  domain_id    = local.is_all_projects ? data.opentelekomcloud_identity_project_v3.current.domain_id : null
-  all_projects = var.all_projects
+  group_id   = local.group_id
+  role_id    = each.value
+  project_id = var.all_projects ? null : data.opentelekomcloud_identity_project_v3.current.id
+  domain_id  = var.all_projects ? data.opentelekomcloud_identity_project_v3.current.domain_id : null
+
+  # false will fail with: "all_projects": conflicts with project_id
+  all_projects = var.all_projects ? true : null
 }
 
 # Add the user to the new or existing group
