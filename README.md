@@ -98,7 +98,7 @@ No modules.
 | Name | Description | Type | Default | Required |
 |------|-------------|------|---------|:--------:|
 | <a name="input_name"></a> [name](#input\_name) | Name for the OTC resources being created. | `string` | n/a | yes |
-| <a name="input_all_projects"></a> [all\_projects](#input\_all\_projects) | Whether to assign role for all existing and future projects within the OTC domain. | `bool` | `null` | no |
+| <a name="input_all_projects"></a> [all\_projects](#input\_all\_projects) | Whether to assign the roles for all existing and future projects within the OTC domain instead of only the current project. | `bool` | `false` | no |
 | <a name="input_create_group"></a> [create\_group](#input\_create\_group) | Can be used to disable creation of a group and assign the user and the roles to an existing one. | `bool` | `true` | no |
 | <a name="input_custom_roles"></a> [custom\_roles](#input\_custom\_roles) | Custom roles looked up by display name and assigned to the user/group. Roles must exist and be within the same project scope as the provider. | `set(string)` | `[]` | no |
 | <a name="input_description"></a> [description](#input\_description) | Description of the created resources. Default: "Created by terraform for user/group <var.name>." | `string` | `null` | no |
